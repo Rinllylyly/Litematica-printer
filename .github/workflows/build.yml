@@ -24,14 +24,6 @@ jobs:
 
       - run: ./gradlew build --stacktrace
 
-      - name: Inspect jar (temporary)
-        run: |
-          j=$(ls build/libs/*.jar | grep -v sources | head -1)
-          unzip -l "$j" | sed 's/^/INSPECT /'
-          unzip -p "$j" '*refmap*' | sed 's/^/INSPECT /' || true
-          mkdir /tmp/x && unzip -q "$j" -d /tmp/x
-          cd /tmp && javap -v -p x/com/rinllylyly/litematicaprinter/mixin/BlockItemAccessor.class | grep -E 'method_|getPlacementState|Invoker' | sed 's/^/INSPECT /'
-
       - uses: actions/upload-artifact@v4
         with:
           name: meteor-litematica-printer
