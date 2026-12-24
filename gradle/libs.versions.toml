@@ -11,9 +11,9 @@ loom = "1.16-SNAPSHOT"
 # Meteor Client
 meteor = "1.21.11-SNAPSHOT"
 
-# Litematica and MaLiLib (sakura-ryoko builds)
-litematica = "0.26.14"
-malilib = "0.27.19"
+# Litematica and MaLiLib, as Modrinth version ids
+litematica = "GonKJCVX" # 0.26.17
+malilib = "LqY0Qpks" # 0.27.21
 
 [libraries]
 minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
@@ -21,8 +21,8 @@ yarn = { module = "net.fabricmc:yarn", version.ref = "yarn-mappings" }
 fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
 fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
 meteor-client = { module = "meteordevelopment:meteor-client", version.ref = "meteor" }
-litematica = { module = "fi.dy.masa.litematica:litematica-fabric-1.21.11", version.ref = "litematica" }
-malilib = { module = "fi.dy.masa.malilib:malilib-fabric-1.21.11", version.ref = "malilib" }
+litematica = { module = "maven.modrinth:litematica", version.ref = "litematica" }
+malilib = { module = "maven.modrinth:malilib", version.ref = "malilib" }
 
 [plugins]
 fabric-loom = { id = "fabric-loom", version.ref = "loom" }

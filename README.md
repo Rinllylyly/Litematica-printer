@@ -10,7 +10,7 @@ A [Meteor Client](https://meteorclient.com) addon that builds your [Litematica](
 | Fabric Loader | 0.19.3 or newer |
 | Fabric API | 0.141.6+1.21.11 |
 | Meteor Client | 1.21.11 (target build 86, compiled against the 1.21.11 snapshot) |
-| Litematica + MaLiLib | 1.21.11 (compiled against 0.26.14 and 0.27.19) |
+| Litematica + MaLiLib | 1.21.11 (compiled against 0.26.17 and 0.27.21) |
 
 ## Install
 

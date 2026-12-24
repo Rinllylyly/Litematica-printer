@@ -17,11 +17,15 @@ repositories {
         name = "meteor-maven-snapshots"
         url = uri("https://maven.meteordev.org/snapshots")
     }
-    maven {
-        name = "masa-sakura"
-        url = uri("https://masa.dy.fi/maven/sakura-ryoko")
-        content {
-            includeGroupAndSubgroups("fi.dy.masa")
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "modrinth"
+                url = uri("https://api.modrinth.com/maven")
+            }
+        }
+        filter {
+            includeGroup("maven.modrinth")
         }
     }
 }
