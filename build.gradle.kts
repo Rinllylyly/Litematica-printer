@@ -17,6 +17,11 @@ repositories {
         name = "meteor-maven-snapshots"
         url = uri("https://maven.meteordev.org/snapshots")
     }
+    maven {
+        name = "fallenbreath"
+        url = uri("https://maven.fallenbreath.me/releases")
+        content { includeGroup("me.fallenbreath") }
+    }
     exclusiveContent {
         forRepository {
             maven {
@@ -34,12 +39,23 @@ dependencies {
     minecraft(libs.minecraft)
     mappings(variantOf(libs.yarn) { classifier("v2") })
     modImplementation(libs.fabric.loader)
-    modCompileOnly(libs.fabric.api)
+    modImplementation(libs.fabric.api)
 
     modImplementation(libs.meteor.client)
 
-    modCompileOnly(libs.litematica) { isTransitive = false }
-    modCompileOnly(libs.malilib) { isTransitive = false }
+    modImplementation(libs.litematica) { isTransitive = false }
+    modImplementation(libs.malilib) { isTransitive = false }
+    modRuntimeOnly("me.fallenbreath:conditional-mixin-fabric:0.6.4")
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "printer-test"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
 }
 
 java {
