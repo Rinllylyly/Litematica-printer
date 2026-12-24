@@ -12,8 +12,8 @@ loom = "1.17-SNAPSHOT"
 meteor = "1.21.11-SNAPSHOT"
 
 # Litematica and MaLiLib, as Modrinth version ids
-litematica = "GonKJCVX" # 0.26.17
-malilib = "LqY0Qpks" # 0.27.21
+litematica = "R9maucI8" # 0.26.11
+malilib = "oaU4Ys3J" # 0.27.16
 
 [libraries]
 minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
