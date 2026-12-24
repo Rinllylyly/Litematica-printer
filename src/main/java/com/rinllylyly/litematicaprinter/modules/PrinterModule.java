@@ -5,6 +5,7 @@ import com.rinllylyly.litematicaprinter.print.Placement;
 import com.rinllylyly.litematicaprinter.print.PlacementPlanner;
 import fi.dy.masa.litematica.data.DataManager;
 import fi.dy.masa.litematica.world.SchematicWorldHandler;
+import meteordevelopment.meteorclient.events.game.OpenScreenEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.meteorclient.settings.BoolSetting;
@@ -21,10 +22,13 @@ import meteordevelopment.meteorclient.utils.render.RenderUtils;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
+import net.minecraft.block.AbstractSignBlock;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.FallingBlock;
 import net.minecraft.block.enums.BedPart;
 import net.minecraft.block.enums.DoubleBlockHalf;
+import net.minecraft.client.gui.screen.ingame.AbstractSignEditScreen;
+import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -55,8 +59,8 @@ public class PrinterModule extends Module {
         .name("range")
         .description("Maximum distance from your eyes to the clicked point.")
         .defaultValue(4.5)
-        .range(1, 6)
-        .sliderRange(1, 6)
+        .range(1, 5.5)
+        .sliderRange(1, 5.5)
         .build()
     );
 
@@ -180,11 +184,11 @@ public class PrinterModule extends Module {
 
     /** Ticks a position is ignored after an attempt, so the server has time to answer. */
     private static final int RETRY_TICKS = 10;
-    /** Limits how many blocks are simulated per tick, to protect the frame rate. */
-    private static final int MAX_PLANS_PER_TICK = 24;
 
     private final Map<BlockPos, Integer> cooldowns = new HashMap<>();
     private int timer;
+    /** While positive, the sign editor opened by a printed sign is suppressed. */
+    private int signTicks;
 
     // An oriented block that is waiting for the server to see the new rotation.
     private BlockPos pendingPos;
@@ -208,8 +212,14 @@ public class PrinterModule extends Module {
     private void reset() {
         cooldowns.clear();
         timer = 0;
+        signTicks = 0;
         pendingPos = null;
         pendingItem = null;
+    }
+
+    @EventHandler
+    private void onOpenScreen(OpenScreenEvent event) {
+        if (signTicks > 0 && event.screen instanceof AbstractSignEditScreen) event.cancel();
     }
 
     @EventHandler
@@ -220,6 +230,9 @@ public class PrinterModule extends Module {
             entry.setValue(entry.getValue() - 1);
             return entry.getValue() <= 0;
         });
+
+        if (signTicks > 0) signTicks--;
+        PlacementPlanner.resetBudget();
 
         World schematic = SchematicWorldHandler.getSchematicWorld();
         if (schematic == null || mc.player.isSpectator()) return;
@@ -237,11 +250,10 @@ public class PrinterModule extends Module {
         }
 
         int placed = 0;
-        int plans = 0;
         int pullSource = -1;
 
         for (BlockPos pos : findMissing(schematic)) {
-            if (placed >= blocksPerTick.get() || plans >= MAX_PLANS_PER_TICK) break;
+            if (placed >= blocksPerTick.get() || !PlacementPlanner.hasBudget()) break;
 
             BlockState wanted = schematic.getBlockState(pos);
             Item item = wanted.getBlock().asItem();
@@ -250,7 +262,6 @@ public class PrinterModule extends Module {
             if (slot == -1 && fromInventory.get()) slot = findMain(item);
             if (slot == -1) continue;
 
-            plans++;
             Placement placement = plan(pos, wanted, slot);
             if (placement == null) {
                 cooldowns.put(pos, RETRY_TICKS);
@@ -324,7 +335,10 @@ public class PrinterModule extends Module {
         if (current.getBlock() == wanted.getBlock() || !current.isReplaceable()) return false;
 
         // Do not drop sand or gravel into empty space.
-        return !(wanted.getBlock() instanceof FallingBlock) || !mc.world.getBlockState(pos.down()).isReplaceable();
+        if (wanted.getBlock() instanceof FallingBlock && mc.world.getBlockState(pos.down()).isReplaceable()) return false;
+
+        // Skip blocks with nothing to click on before spending time on them.
+        return airPlace.get() || PlacementPlanner.hasSupport(pos);
     }
 
     private List<BlockPos> findMissing(World schematic) {
@@ -397,6 +411,8 @@ public class PrinterModule extends Module {
             float pitch = mc.player.getPitch();
             mc.player.setYaw(placement.yaw());
             mc.player.setPitch(placement.pitch());
+
+            if (item instanceof BlockItem blockItem && blockItem.getBlock() instanceof AbstractSignBlock) signTicks = 40;
 
             InvUtils.swap(slot, swapBack.get());
             BlockUtils.interact(placement.hit(), Hand.MAIN_HAND, true);

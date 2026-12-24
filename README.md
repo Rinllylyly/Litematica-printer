@@ -27,7 +27,7 @@ A [Meteor Client](https://meteorclient.com) addon that builds your [Litematica](
 
 | Setting | Meaning |
 |---|---|
-| `range` | Reach for placing (default 4.5) |
+| `range` | Reach for placing (default 4.5, max 5.5) |
 | `delay`, `blocks-per-tick` | Printing speed |
 | `order` | Bottom-up or closest first |
 | `rotate`, `rotation-delay` | Server-side rotation for oriented blocks |
