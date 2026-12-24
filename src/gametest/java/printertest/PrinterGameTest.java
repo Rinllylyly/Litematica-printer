@@ -135,9 +135,7 @@ public class PrinterGameTest implements FabricClientGameTest {
         context.runOnClient(client -> {
             WorldSchematic schematic = SchematicWorldHandler.getSchematicWorld();
             for (int x = -1; x <= 0; x++) for (int z = -1; z <= 0; z++) {
-                if (schematic.getChunkProvider().getChunk(x, z) == null || schematic.getChunkProvider().getChunk(x, z).isEmpty()) {
-                    schematic.getChunkProvider().loadChunk(x, z);
-                }
+                schematic.getChunkProvider().loadChunk(x, z);
             }
             for (int x = -6; x <= 6; x++) for (int y = 100; y <= 103; y++) for (int z = -6; z <= 6; z++) {
                 BlockPos pos = new BlockPos(x, y, z);
