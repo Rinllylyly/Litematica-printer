@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "meteor-litematica-printer",
+  "version": "${version}",
+  "name": "Meteor Litematica Printer",
+  "description": "A Meteor Client addon that builds your Litematica schematic for you.",
+  "authors": ["Renthy"],
+  "contact": {
+    "sources": "https://github.com/Rinllylyly/Litematica-printer"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "meteor": ["com.rinllylyly.litematicaprinter.PrinterAddon"]
+  },
+  "mixins": ["meteor-litematica-printer.mixins.json"],
+  "custom": {
+    "meteor-client:color": "80,200,255",
+    "modmenu": {
+      "parent": {
+        "id": "meteor-client"
+      }
+    }
+  },
+  "depends": {
+    "java": ">=21",
+    "minecraft": "1.21.11",
+    "fabricloader": ">=0.19.3",
+    "meteor-client": "*",
+    "litematica": "*",
+    "malilib": "*"
+  }
+}
