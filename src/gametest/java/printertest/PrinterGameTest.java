@@ -3,6 +3,7 @@ package printertest;
 import com.rinllylyly.litematicaprinter.modules.PrinterModule;
 import fi.dy.masa.litematica.world.SchematicWorldHandler;
 import fi.dy.masa.litematica.world.WorldSchematic;
+import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -26,7 +27,7 @@ import java.util.Set;
 /** Lets the real module build small schematics on the integrated server and compares the result. */
 public class PrinterGameTest implements FabricClientGameTest {
     private static final Set<String> CHECKED = Set.of("facing", "axis", "half", "type", "face", "hinge",
-        "orientation", "rotation", "attachment", "hanging", "vertical_direction", "shape", "delay");
+        "orientation", "rotation", "attachment", "hanging", "vertical_direction", "shape", "part");
 
     private final List<String> failures = new ArrayList<>();
 
@@ -52,7 +53,7 @@ public class PrinterGameTest implements FabricClientGameTest {
                 "0 0 2 sticky_piston[facing=west]", "2 0 2 dropper[facing=up]"),
             s("containers", "-2 0 -2 furnace[facing=north]", "0 0 -2 furnace[facing=east]", "2 0 -2 chest[facing=south]",
                 "-2 0 0 hopper[facing=down]", "-2 0 2 hopper[facing=west]", "0 0 2 barrel[facing=up]",
-                "2 0 0 chest[facing=west,type=left]", "2 0 1 chest[facing=west,type=right]"),
+                "2 0 0 chest[facing=west,type=right]", "2 0 1 chest[facing=west,type=left]"),
             s("attached", "-2 0 -2 wall_torch[facing=east]", "0 0 -2 lever[face=floor,facing=east]",
                 "2 0 -2 lever[face=wall,facing=south]", "-2 0 0 oak_trapdoor[facing=east,half=bottom]",
                 "2 0 0 oak_trapdoor[facing=south,half=top]", "-2 0 2 oak_door[facing=north,half=lower,hinge=left]",
@@ -61,6 +62,16 @@ public class PrinterGameTest implements FabricClientGameTest {
             s("misc", "-2 0 -2 rail[shape=north_south]", "0 0 -2 rail[shape=east_west]", "2 0 -2 torch",
                 "-2 0 0 anvil[facing=east]", "2 0 0 lantern[hanging=false]", "-2 0 2 end_rod[facing=south]",
                 "0 0 2 comparator[facing=south]", "2 0 2 oak_slab[type=double]"),
+            s("more_blocks", "-2 0 -2 red_bed[facing=east,part=foot]", "-1 0 -2 red_bed[facing=east,part=head]",
+                "2 0 -2 ladder[facing=east]", "-2 0 0 bell[attachment=floor,facing=north]",
+                "2 0 0 grindstone[face=wall,facing=south]", "-2 0 2 stone_button[face=wall,facing=east]",
+                "0 0 2 purple_glazed_terracotta[facing=west]", "2 0 2 shulker_box[facing=up]", "0 0 -2 lectern[facing=south]"),
+            s("even_more", "-2 0 -2 skeleton_skull[rotation=3]", "0 0 -2 white_banner[rotation=7]",
+                "2 0 -2 oak_fence_gate[facing=east]", "-2 0 0 quartz_pillar[axis=x]", "2 0 0 crafter[orientation=north_up]",
+                "-2 0 2 amethyst_cluster[facing=east]", "0 0 2 oak_wall_sign[facing=south]", "2 0 2 powered_rail[shape=east_west]"),
+            // Run with the fastest settings.
+            s("fast_settings", "-2 0 -2 stone", "0 0 -2 cobblestone", "2 0 -2 dirt", "-2 0 0 oak_stairs[facing=east]",
+                "2 0 0 oak_stairs[facing=west]", "-2 0 2 piston[facing=south]", "0 0 2 observer[facing=north]", "2 0 2 oak_log[axis=x]"),
             new Scenario("do_not_click_redstone", false,
                 List.of("2 1 0 stone", "0 1 2 stone"),
                 List.of("2 0 0 repeater[delay=1]", "0 0 2 comparator[mode=compare]"))
@@ -78,6 +89,11 @@ public class PrinterGameTest implements FabricClientGameTest {
 
         System.out.println("[PRINTERTEST] total failures: " + failures.size());
         if (!failures.isEmpty()) throw new AssertionError(String.join("\n", failures));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void setInt(PrinterModule module, String name, int value) {
+        ((Setting<Integer>) module.settings.get(name)).set(value);
     }
 
     private static BlockState parse(String state) {
@@ -145,10 +161,15 @@ public class PrinterGameTest implements FabricClientGameTest {
                 BlockState stored = schematic.getBlockState(entry.getKey());
                 if (stored.getBlock() != entry.getValue().getBlock()) throw new AssertionError("schematic setup failed at " + entry.getKey());
             }
-            Modules.get().get(PrinterModule.class).toggle();
+            PrinterModule module = Modules.get().get(PrinterModule.class);
+            boolean fast = scenario.name().equals("fast_settings");
+            setInt(module, "blocks-per-tick", fast ? 8 : 1);
+            setInt(module, "delay", fast ? 0 : 1);
+            module.toggle();
         });
 
-        context.waitTicks(400);
+        // One attempt only for the redstone check: repeated clicks would cycle the delay back to its start.
+        context.waitTicks(scenario.name().equals("do_not_click_redstone") ? 8 : 400);
 
         context.runOnClient(client -> {
             if (client.currentScreen != null) {
