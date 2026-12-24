@@ -238,6 +238,7 @@ public class PrinterModule extends Module {
 
         int placed = 0;
         int plans = 0;
+        int pullSource = -1;
 
         for (BlockPos pos : findMissing(schematic)) {
             if (placed >= blocksPerTick.get() || plans >= MAX_PLANS_PER_TICK) break;
@@ -246,19 +247,19 @@ public class PrinterModule extends Module {
             Item item = wanted.getBlock().asItem();
 
             int slot = findHotbar(item);
-            if (slot == -1) {
-                // Moving items takes a moment to sync, so stop here for this tick.
-                if (fromInventory.get() && pull(item)) {
-                    timer = 3;
-                    return;
-                }
-                continue;
-            }
+            if (slot == -1 && fromInventory.get()) slot = findMain(item);
+            if (slot == -1) continue;
 
             plans++;
             Placement placement = plan(pos, wanted, slot);
             if (placement == null) {
                 cooldowns.put(pos, RETRY_TICKS);
+                continue;
+            }
+
+            // Blocks already in the hotbar go first. Only pull an item for a block that can actually be placed.
+            if (slot >= 9) {
+                if (pullSource == -1) pullSource = slot;
                 continue;
             }
 
@@ -278,6 +279,7 @@ public class PrinterModule extends Module {
         }
 
         if (placed > 0) timer = delay.get();
+        else if (pullSource != -1 && pull(pullSource)) timer = 3; // Give the server time to sync the move.
     }
 
     private void tickPending(World schematic) {
@@ -360,25 +362,26 @@ public class PrinterModule extends Module {
         return -1;
     }
 
-    private boolean pull(Item item) {
+    private int findMain(Item item) {
+        for (int slot = 9; slot < 36; slot++) {
+            if (mc.player.getInventory().getStack(slot).isOf(item)) return slot;
+        }
+        return -1;
+    }
+
+    private boolean pull(int slot) {
         if (!mc.player.currentScreenHandler.getCursorStack().isEmpty()) return false;
 
-        for (int slot = 9; slot < 36; slot++) {
-            if (!mc.player.getInventory().getStack(slot).isOf(item)) continue;
-
-            int target = pullSlot.get() - 1;
-            for (int hotbar = 0; hotbar < 9; hotbar++) {
-                if (mc.player.getInventory().getStack(hotbar).isEmpty()) {
-                    target = hotbar;
-                    break;
-                }
+        int target = pullSlot.get() - 1;
+        for (int hotbar = 0; hotbar < 9; hotbar++) {
+            if (mc.player.getInventory().getStack(hotbar).isEmpty()) {
+                target = hotbar;
+                break;
             }
-
-            InvUtils.move().from(slot).toHotbar(target);
-            return true;
         }
 
-        return false;
+        InvUtils.move().from(slot).toHotbar(target);
+        return true;
     }
 
     private void place(BlockPos pos, Item item, Placement placement) {
