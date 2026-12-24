@@ -87,3 +87,9 @@ tasks {
         options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:unchecked"))
     }
 }
+
+loom {
+    runs.configureEach {
+        vmArg("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
+    }
+}
